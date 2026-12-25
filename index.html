@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, shrink-to-fit=no" />
+    <title>MKFIBER - إدارة عمال وورشات البناء</title>
+    <meta name="description" content="تطبيق ويب متكامل لإدارة عمال وورشات البناء والشبكات: تسجيل الحضور اليومي، الساعات الإضافية، حساب الأجور، التسبيقات والدفعات، مصاريف الورشات بالدينار الجزائري." />
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="MKFIBER - إدارة عمال وورشات البناء" />
+    <meta property="og:description" content="تطبيق ويب متكامل لإدارة عمال وورشات البناء: تسجيل الحضور، الساعات الإضافية، الأجور والمصاريف بالدينار الجزائري." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MKFIBER - إدارة عمال وورشات البناء" />
+
+    <!-- Mobile & PWA tags -->
+    <meta name="theme-color" content="#f8fafc" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="MKFIBER" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=4" />
+    <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon-precomposed.png?v=4" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg?v=4" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=4" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=4" />
+
+    <!-- Pre-paint Theme Initialization (prevents flash of wrong theme) -->
+    <script>
+      (function() {
+        try {
+          var saved = localStorage.getItem('mkfiber_theme');
+          var isDark = saved === 'dark';
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', isDark ? '#020617' : '#f8fafc');
+        } catch (e) {
+          document.documentElement.classList.remove('dark');
+          document.documentElement.style.colorScheme = 'light';
+        }
+      })();
+    </script>
+
+    <!-- Google Fonts for Arabic (Cairo & Tajawal) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased font-sans select-none min-h-screen transition-colors duration-200">
+    <div id="root"></div>
+    <script>
+      (function() {
+        function showEmergencyUI(msg) {
+          try {
+            var root = document.getElementById('root');
+            if (root && (!root.children || root.children.length === 0)) {
+              root.innerHTML = '<div style="min-height:100vh;background-color:#020617;color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,-apple-system,sans-serif;" dir="rtl">' +
+                '<img src="/icon-192.png?v=4" alt="MKFIBER" referrerpolicy="no-referrer" style="width:72px;height:72px;border-radius:20px;border:1px solid rgba(245,158,11,0.35);box-shadow:0 12px 30px rgba(0,0,0,0.6);margin-bottom:16px;object-fit:cover;" />' +
+                '<h2 style="font-size:19px;font-weight:900;margin:0 0 6px 0;color:#ffffff;letter-spacing:-0.5px;">تطبيق MKFIBER PRO DZ</h2>' +
+                '<p style="font-size:13px;color:#94a3b8;max-width:320px;margin:0 0 20px 0;line-height:1.6;">' + (msg || 'يرجى إعادة تحميل التطبيق لاستئناف العمل والمزامنة السحابية.') + '</p>' +
+                '<div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:280px;">' +
+                  '<button onclick="location.reload()" style="background:#fbbf24;color:#020617;border:none;border-radius:14px;padding:12px 20px;font-weight:bold;font-size:14px;cursor:pointer;box-shadow:0 10px 15px -3px rgba(245,158,11,0.3);">إعادة تحميل التطبيق 🔄</button>' +
+                  '<button onclick="try{localStorage.clear();sessionStorage.clear();}catch(e){}location.href=location.pathname" style="background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:14px;padding:10px 16px;font-weight:600;font-size:12px;cursor:pointer;">مسح الذاكرة المؤقتة وتسجيل الدخول 🧹</button>' +
+                '</div>' +
+              '</div>';
+            }
+          } catch(e) {}
+        }
+
+        window.addEventListener('error', function(e) {
+          console.warn('MKFIBER Global Error:', e.error || e.message);
+          setTimeout(function() { showEmergencyUI(); }, 1200);
+        });
+
+        window.addEventListener('unhandledrejection', function(e) {
+          console.warn('MKFIBER Unhandled Rejection:', e.reason);
+          setTimeout(function() { showEmergencyUI(); }, 1200);
+        });
+
+        // Watchdog: If nothing rendered in root after 3.5s, offer reload
+        setTimeout(function() {
+          var root = document.getElementById('root');
+          if (root && (!root.children || root.children.length === 0)) {
+            showEmergencyUI('جاري تجهيز الواجهة أو حدث تأخير في الاتصال.');
+          }
+        }, 3500);
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

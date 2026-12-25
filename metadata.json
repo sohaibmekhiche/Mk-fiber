@@ -1,0 +1,6 @@
+{
+  "name": "MKFIBER - إدارة عمال وورشات البناء",
+  "description": "تطبيق ويب متكامل لإدارة عمال وورشات البناء والشبكات: تسجيل الحضور اليومي، الساعات الإضافية، حساب الأجور، التسبيقات والدفعات، مصاريف الورشات بالدينار الجزائري.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

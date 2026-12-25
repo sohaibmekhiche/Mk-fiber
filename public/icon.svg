@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="48%" r="60%">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="65%" stop-color="#050d1e"/>
+      <stop offset="100%" stop-color="#020a19"/>
+    </radialGradient>
+    <linearGradient id="goldMain" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="titaniumEdge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="cyanFiber" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#a5f3fc"/>
+    </linearGradient>
+    <linearGradient id="amberFiber" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed dark obsidian square -->
+  <rect width="512" height="512" fill="url(#bgGlow)"/>
+
+  <!-- Hexagonal Architectural Crest Frame -->
+  <path d="M 158 164 L 256 108 L 328 150" fill="none" stroke="url(#goldMain)" stroke-width="18" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M 256 108 L 354 164" fill="none" stroke="url(#titaniumEdge)" stroke-width="18" stroke-linecap="square" opacity="0.85"/>
+  <path d="M 382 220 L 382 316" fill="none" stroke="url(#titaniumEdge)" stroke-width="18" stroke-linecap="square" opacity="0.85"/>
+  <path d="M 158 348 L 256 404 L 354 348" fill="none" stroke="url(#goldMain)" stroke-width="18" stroke-linecap="square" stroke-linejoin="miter"/>
+
+  <!-- Geometric M -->
+  <path d="M 140 326 L 140 184 L 172 184 L 210 248 L 248 184 L 280 184 L 280 342 L 246 342 L 246 244 L 210 302 L 174 244 L 174 326 Z" fill="url(#goldMain)"/>
+
+  <!-- Geometric K -->
+  <path d="M 252 292 L 348 188 L 386 188 L 316 266 L 388 346 L 346 346 L 290 282 L 252 324 Z" fill="url(#goldMain)"/>
+
+  <!-- Luminous Fiber-Optic Arcs -->
+  <path d="M 118 308 C 94 286, 152 248, 232 232 C 294 218, 344 176, 376 134" fill="none" stroke="url(#cyanFiber)" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="376" cy="134" r="9" fill="#e0f2fe"/>
+
+  <path d="M 134 380 C 194 316, 286 248, 372 222 C 414 210, 424 236, 396 260" fill="none" stroke="url(#amberFiber)" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="134" cy="380" r="8" fill="#fef08a"/>
+</svg>

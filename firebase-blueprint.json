@@ -1,0 +1,233 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile document",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["uid", "email"]
+    },
+    "AppSyncState": {
+      "title": "AppSyncState",
+      "description": "Synchronized MKFIBER database state strictly isolated per authenticated user",
+      "type": "object",
+      "properties": {
+        "updatedByUid": { "type": "string" },
+        "updatedByEmail": { "type": "string" },
+        "version": { "type": "number" },
+        "lastSyncedAt": { "type": "string" },
+        "lastEditedAtMs": { "type": "number" },
+        "workers": { "type": "array" },
+        "worksites": { "type": "array", "description": "Worksites including startDate, optional endDate, and lifecycle status (active, paused, completed, archived)" },
+        "attendance": { "type": "array" },
+        "overtime": { "type": "array" },
+        "payments": { "type": "array" },
+        "expenses": { "type": "array" },
+        "files": { "type": "array" },
+        "odsProjects": { "type": "array" }
+      },
+      "required": ["version", "lastSyncedAt"]
+    },
+    "FileBlob": {
+      "title": "FileBlob",
+      "description": "Offloaded binary/base64 attachment or chunk stored per user outside main state document",
+      "type": "object",
+      "properties": {
+        "dataUrl": { "type": "string" },
+        "data": { "type": "string" },
+        "chunkCount": { "type": "number" },
+        "index": { "type": "number" }
+      }
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Per-worksite site log (Journal de Chantier) isolated per user UID and scoped strictly by worksiteId",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "worksiteId": { "type": "string" },
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "title": { "type": "string" },
+        "eventType": { "type": "string" },
+        "summary": { "type": "string" },
+        "description": { "type": "string" },
+        "arabicText": { "type": "string" },
+        "frenchText": { "type": "string" },
+        "preferredLang": { "type": "string" },
+        "observations": { "type": "string" },
+        "rawInputText": { "type": "string" },
+        "inputMethod": { "type": "string" },
+        "attachments": { "type": "array" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "aiGenerated": { "type": "boolean" }
+      },
+      "required": ["id", "worksiteId", "userId", "date", "time", "title", "eventType", "summary", "description", "attachments", "createdAt", "updatedAt"]
+    },
+    "TestConnection": {
+      "title": "TestConnection",
+      "description": "Test connection ping document",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string" }
+      }
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized application administrator registry keyed by Firebase Auth UID",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "grantedByUid": { "type": "string" },
+        "grantedByEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "grantedByUid", "createdAt"]
+    },
+    "Subscriber": {
+      "title": "Subscriber",
+      "description": "Registered subscriber profile, account state, subscription plan, and last activity summary",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "phone": { "type": "string" },
+        "companyName": { "type": "string" },
+        "role": { "type": "string" },
+        "accountStatus": { "type": "string" },
+        "subscriptionPlan": { "type": "string" },
+        "subscriptionStatus": { "type": "string" },
+        "subscriptionStartAt": { "type": "string" },
+        "subscriptionExpiresAt": { "type": "string" },
+        "maxWorksites": { "type": "integer" },
+        "notes": { "type": "string" },
+        "loginCount": { "type": "integer" },
+        "isCurrentlyOnline": { "type": "boolean" },
+        "lastDevice": { "type": "string" },
+        "lastActiveView": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "lastLoginAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "accountStatus", "subscriptionPlan", "subscriptionStatus", "maxWorksites", "loginCount", "createdAt", "updatedAt"]
+    },
+    "ActiveSession": {
+      "title": "ActiveSession",
+      "description": "Authenticated user device session with heartbeat and remote revocation support",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "deviceLabel": { "type": "string" },
+        "userAgent": { "type": "string" },
+        "platform": { "type": "string" },
+        "status": { "type": "string" },
+        "activeView": { "type": "string" },
+        "revokedByAdmin": { "type": "boolean" },
+        "revokedReason": { "type": "string" },
+        "revokedByUid": { "type": "string" },
+        "loginAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "uid", "email", "displayName", "deviceLabel", "userAgent", "platform", "status", "activeView", "revokedByAdmin", "loginAt", "lastSeenAt"]
+    },
+    "AppGlobalConfig": {
+      "title": "AppGlobalConfig",
+      "description": "Global application settings, maintenance mode, announcement banner, and feature flags",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "maintenanceMode": { "type": "boolean" },
+        "maintenanceMessage": { "type": "string" },
+        "allowNewRegistrations": { "type": "boolean" },
+        "requireAdminApproval": { "type": "boolean" },
+        "defaultTrialDays": { "type": "integer" },
+        "announcementEnabled": { "type": "boolean" },
+        "announcementText": { "type": "string" },
+        "announcementType": { "type": "string" },
+        "featureAiScannerEnabled": { "type": "boolean" },
+        "featureJournalEnabled": { "type": "boolean" },
+        "featureCloudSyncEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedByUid": { "type": "string" },
+        "updatedByEmail": { "type": "string" }
+      },
+      "required": ["id", "maintenanceMode", "maintenanceMessage", "allowNewRegistrations", "requireAdminApproval", "defaultTrialDays", "announcementEnabled", "announcementText", "announcementType", "featureAiScannerEnabled", "featureJournalEnabled", "featureCloudSyncEnabled", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable administrative audit trail recording admin actions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "targetEmail": { "type": "string" },
+        "details": { "type": "string" },
+        "performedByUid": { "type": "string" },
+        "performedByEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "action", "targetType", "targetId", "details", "performedByUid", "performedByEmail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile"
+    },
+    "/users/{userId}/state/{stateId}": {
+      "schema": "AppSyncState",
+      "description": "Full application synchronized database state isolated per user UID"
+    },
+    "/users/{userId}/fileBlobs/{blobId}": {
+      "schema": "FileBlob",
+      "description": "Offloaded file attachments and PDFs isolated per user UID"
+    },
+    "/users/{userId}/journalEntries/{entryId}": {
+      "schema": "JournalEntry",
+      "description": "Per-worksite Journal de Chantier entries isolated per user UID"
+    },
+    "/test/{testId}": {
+      "schema": "TestConnection",
+      "description": "Firestore connection validation test document"
+    },
+    "/admins/{uid}": {
+      "schema": "AdminMember",
+      "description": "Authorized application administrators"
+    },
+    "/subscribers/{uid}": {
+      "schema": "Subscriber",
+      "description": "Registered application subscribers and their subscription entitlements"
+    },
+    "/activeSessions/{sessionId}": {
+      "schema": "ActiveSession",
+      "description": "Authenticated user sessions and live presence tracking"
+    },
+    "/appConfig/{docId}": {
+      "schema": "AppGlobalConfig",
+      "description": "Global application configuration singleton document"
+    },
+    "/adminAuditLogs/{logId}": {
+      "schema": "AdminAuditLog",
+      "description": "Immutable admin action audit logs"
+    }
+  }
+}

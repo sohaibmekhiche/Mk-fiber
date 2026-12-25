@@ -1,0 +1,374 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function diff() {
+      return request.resource.data.diff(resource.data);
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-\\.:@]+$');
+    }
+
+    function isValidBlobId(id) {
+      return id is string && id.size() > 0 && id.size() <= 256 && id.matches('^[a-zA-Z0-9_\\-\\.:@]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId && isValidId(userId);
+    }
+
+    function isVerifiedPrimaryOwner() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && 'email' in request.auth.token
+        && request.auth.token.email.lower() == 'etp.mekhiche@gmail.com';
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && 'email' in request.auth.token
+        && request.auth.token.email.lower() == 'sohaib.mekhiche@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // Connection validation ping document
+    match /test/{testId} {
+      allow get: if isValidId(testId);
+    }
+
+    function isValidJournalEntry(userId, entryId) {
+      let data = incoming();
+      return data.keys().hasAll([
+          'id', 'worksiteId', 'userId', 'date', 'time', 'title',
+          'eventType', 'summary', 'description', 'attachments', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'worksiteId', 'userId', 'date', 'time', 'title', 'eventType',
+          'summary', 'description', 'arabicText', 'frenchText', 'preferredLang',
+          'observations', 'rawInputText', 'inputMethod', 'attachments',
+          'createdAt', 'updatedAt', 'aiGenerated'
+        ])
+        && data.id == entryId
+        && data.userId == userId
+        && data.worksiteId is string && data.worksiteId.size() > 0 && data.worksiteId.size() <= 128
+        && data.date is string && data.date.size() == 10
+        && data.time is string && data.time.size() >= 4 && data.time.size() <= 10
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 300
+        && data.eventType in [
+          'travaux_realises', 'travaux_arretes', 'difficultes', 'reunions',
+          'instructions', 'interventions', 'main_oeuvre', 'materiel_pannes',
+          'meteo', 'observations', 'autres'
+        ]
+        && data.summary is string && data.summary.size() <= 1500
+        && data.description is string && data.description.size() <= 20000
+        && (!('arabicText' in data) || (data.arabicText is string && data.arabicText.size() <= 20000))
+        && (!('frenchText' in data) || (data.frenchText is string && data.frenchText.size() <= 20000))
+        && (!('preferredLang' in data) || data.preferredLang in ['ar', 'fr'])
+        && (!('observations' in data) || (data.observations is string && data.observations.size() <= 5000))
+        && (!('rawInputText' in data) || (data.rawInputText is string && data.rawInputText.size() <= 20000))
+        && (!('inputMethod' in data) || data.inputMethod in ['manual', 'voice', 'ai'])
+        && (!('aiGenerated' in data) || data.aiGenerated is bool)
+        && data.attachments is list && data.attachments.size() <= 20
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidAdminMember(uid) {
+      let data = incoming();
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'grantedByUid', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'grantedByUid', 'grantedByEmail', 'createdAt'])
+        && data.uid == uid
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 320
+        && data.displayName is string && data.displayName.size() <= 150
+        && data.grantedByUid == request.auth.uid
+        && (!('grantedByEmail' in data) || (data.grantedByEmail is string && data.grantedByEmail.size() <= 320))
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidSubscriber(uid) {
+      let data = incoming();
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'role', 'accountStatus',
+          'subscriptionPlan', 'subscriptionStatus', 'maxWorksites',
+          'loginCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'phone', 'companyName',
+          'role', 'accountStatus', 'subscriptionPlan', 'subscriptionStatus',
+          'subscriptionStartAt', 'subscriptionExpiresAt', 'maxWorksites', 'notes',
+          'loginCount', 'isCurrentlyOnline', 'lastDevice', 'lastActiveView',
+          'createdAt', 'updatedAt', 'lastLoginAt', 'lastSeenAt'
+        ])
+        && data.uid == uid
+        && data.email is string && data.email.size() <= 320
+        && data.displayName is string && data.displayName.size() <= 150
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1000))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('companyName' in data) || (data.companyName is string && data.companyName.size() <= 150))
+        && data.role in ['admin', 'subscriber']
+        && data.accountStatus in ['active', 'pending', 'suspended', 'banned']
+        && data.subscriptionPlan in ['trial', 'monthly', 'yearly', 'enterprise', 'lifetime']
+        && data.subscriptionStatus in ['active', 'trial', 'expired', 'suspended']
+        && (!('subscriptionStartAt' in data) || (data.subscriptionStartAt is string && data.subscriptionStartAt.size() <= 64))
+        && (!('subscriptionExpiresAt' in data) || (data.subscriptionExpiresAt is string && data.subscriptionExpiresAt.size() <= 64))
+        && data.maxWorksites is int && data.maxWorksites >= 1 && data.maxWorksites <= 500
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
+        && data.loginCount is int && data.loginCount >= 0
+        && (!('isCurrentlyOnline' in data) || data.isCurrentlyOnline is bool)
+        && (!('lastDevice' in data) || (data.lastDevice is string && data.lastDevice.size() <= 160))
+        && (!('lastActiveView' in data) || (data.lastActiveView is string && data.lastActiveView.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
+        && (!('lastSeenAt' in data) || data.lastSeenAt is timestamp);
+    }
+
+    function isValidSession(sessionId) {
+      let data = incoming();
+      return data.keys().hasAll([
+          'sessionId', 'uid', 'email', 'displayName', 'deviceLabel',
+          'userAgent', 'platform', 'status', 'activeView', 'revokedByAdmin',
+          'loginAt', 'lastSeenAt'
+        ])
+        && data.keys().hasOnly([
+          'sessionId', 'uid', 'email', 'displayName', 'deviceLabel',
+          'userAgent', 'platform', 'status', 'activeView', 'revokedByAdmin',
+          'revokedReason', 'revokedByUid', 'loginAt', 'lastSeenAt', 'endedAt'
+        ])
+        && data.sessionId == sessionId
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 320
+        && data.displayName is string && data.displayName.size() <= 150
+        && data.deviceLabel is string && data.deviceLabel.size() <= 160
+        && data.userAgent is string && data.userAgent.size() <= 512
+        && data.platform is string && data.platform.size() <= 100
+        && data.status in ['online', 'offline', 'kicked']
+        && data.activeView is string && data.activeView.size() <= 64
+        && data.revokedByAdmin is bool
+        && (!('revokedReason' in data) || (data.revokedReason is string && data.revokedReason.size() <= 300))
+        && (!('revokedByUid' in data) || (data.revokedByUid is string && data.revokedByUid.size() <= 128))
+        && data.loginAt is timestamp
+        && data.lastSeenAt is timestamp
+        && (!('endedAt' in data) || data.endedAt is timestamp);
+    }
+
+    function isValidAppConfig() {
+      let data = incoming();
+      return data.keys().hasAll([
+          'id', 'maintenanceMode', 'maintenanceMessage', 'allowNewRegistrations',
+          'requireAdminApproval', 'defaultTrialDays', 'announcementEnabled',
+          'announcementText', 'announcementType', 'featureAiScannerEnabled',
+          'featureJournalEnabled', 'featureCloudSyncEnabled', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'maintenanceMode', 'maintenanceMessage', 'allowNewRegistrations',
+          'requireAdminApproval', 'defaultTrialDays', 'announcementEnabled',
+          'announcementText', 'announcementType', 'featureAiScannerEnabled',
+          'featureJournalEnabled', 'featureCloudSyncEnabled',
+          'updatedAt', 'updatedByUid', 'updatedByEmail'
+        ])
+        && data.id == 'settings'
+        && data.maintenanceMode is bool
+        && data.maintenanceMessage is string && data.maintenanceMessage.size() <= 1000
+        && data.allowNewRegistrations is bool
+        && data.requireAdminApproval is bool
+        && data.defaultTrialDays is int && data.defaultTrialDays >= 1 && data.defaultTrialDays <= 365
+        && data.announcementEnabled is bool
+        && data.announcementText is string && data.announcementText.size() <= 1000
+        && data.announcementType in ['info', 'warning', 'urgent']
+        && data.featureAiScannerEnabled is bool
+        && data.featureJournalEnabled is bool
+        && data.featureCloudSyncEnabled is bool
+        && data.updatedAt is timestamp && data.updatedAt == request.time
+        && (!('updatedByUid' in data) || data.updatedByUid == request.auth.uid)
+        && (!('updatedByEmail' in data) || (data.updatedByEmail is string && data.updatedByEmail.size() <= 320));
+    }
+
+    function isValidAuditLog(logId) {
+      let data = incoming();
+      return data.keys().hasAll([
+          'id', 'action', 'targetType', 'targetId', 'details',
+          'performedByUid', 'performedByEmail', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'action', 'targetType', 'targetId', 'targetEmail',
+          'details', 'performedByUid', 'performedByEmail', 'createdAt'
+        ])
+        && data.id == logId
+        && data.action is string && data.action.size() > 0 && data.action.size() <= 100
+        && data.targetType in ['subscriber', 'session', 'appConfig', 'admin']
+        && data.targetId is string && data.targetId.size() > 0 && data.targetId.size() <= 128
+        && (!('targetEmail' in data) || (data.targetEmail is string && data.targetEmail.size() <= 320))
+        && data.details is string && data.details.size() <= 1500
+        && data.performedByUid == request.auth.uid
+        && data.performedByEmail is string && data.performedByEmail.size() <= 320
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    // Strict per-account private isolation: every user accesses ONLY their own UID tree
+    match /users/{userId} {
+      allow get, create, update, delete: if isOwner(userId);
+
+      match /state/{stateId} {
+        allow list: if isOwner(userId);
+        allow get, create, update, delete: if isOwner(userId) && isValidId(stateId);
+      }
+
+      match /fileBlobs/{blobId} {
+        allow list: if isOwner(userId);
+        allow get, create, update, delete: if isOwner(userId) && isValidBlobId(blobId);
+      }
+
+      match /journalEntries/{entryId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(entryId)
+          && isValidJournalEntry(userId, entryId);
+        allow update: if isOwner(userId)
+          && isValidId(entryId)
+          && isValidJournalEntry(userId, entryId)
+          && incoming().id == existing().id
+          && incoming().worksiteId == existing().worksiteId
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+    }
+
+    // Legacy shared workspace locked strictly read-only for verified primary owner migration
+    match /workspaces/{workspaceId} {
+      allow get: if workspaceId == 'mkfiber_shared' && isVerifiedPrimaryOwner();
+
+      match /state/{stateId} {
+        allow get: if workspaceId == 'mkfiber_shared' && isValidId(stateId) && isVerifiedPrimaryOwner();
+      }
+
+      match /fileBlobs/{blobId} {
+        allow get: if workspaceId == 'mkfiber_shared' && isValidBlobId(blobId) && isVerifiedPrimaryOwner();
+      }
+    }
+
+    // Authorized Administrators registry
+    match /admins/{uid} {
+      allow get: if isAdmin() || isOwner(uid);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(uid) && isValidAdminMember(uid);
+      allow delete: if isAdmin() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    // Subscribers & Subscriptions directory
+    match /subscribers/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isValidSubscriber(uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(uid)
+            && incoming().role == 'subscriber'
+            && incoming().accountStatus in ['active', 'pending']
+            && incoming().subscriptionPlan == 'trial'
+            && incoming().subscriptionStatus == 'trial'
+            && incoming().maxWorksites <= 5
+            && incoming().loginCount == 1
+          )
+        );
+      allow update: if isValidId(uid)
+        && isValidSubscriber(uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(uid)
+            && diff().affectedKeys().hasOnly([
+              'email', 'displayName', 'photoURL', 'isCurrentlyOnline',
+              'lastDevice', 'lastActiveView', 'loginCount', 'lastLoginAt',
+              'lastSeenAt', 'updatedAt'
+            ])
+            && incoming().role == existing().role
+            && incoming().accountStatus == existing().accountStatus
+            && incoming().subscriptionPlan == existing().subscriptionPlan
+            && incoming().subscriptionStatus == existing().subscriptionStatus
+            && incoming().maxWorksites == existing().maxWorksites
+            && incoming().loginCount >= existing().loginCount
+            && incoming().loginCount <= existing().loginCount + 1
+          )
+        );
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // Authenticated user sessions & live presence
+    match /activeSessions/{sessionId} {
+      allow get: if isAdmin() || (isSignedIn() && (resource == null || existing().uid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidId(sessionId)
+        && isValidSession(sessionId)
+        && incoming().uid == request.auth.uid
+        && incoming().revokedByAdmin == false
+        && incoming().status == 'online'
+        && incoming().loginAt == request.time
+        && incoming().lastSeenAt == request.time;
+      allow update: if isValidId(sessionId)
+        && isValidSession(sessionId)
+        && incoming().uid == existing().uid
+        && incoming().loginAt == existing().loginAt
+        && (
+          isAdmin()
+          || (
+            isSignedIn()
+            && existing().uid == request.auth.uid
+            && existing().revokedByAdmin == false
+            && incoming().revokedByAdmin == false
+            && incoming().status in ['online', 'offline']
+            && diff().affectedKeys().hasOnly(['status', 'activeView', 'deviceLabel', 'lastSeenAt', 'endedAt'])
+            && incoming().lastSeenAt == request.time
+          )
+        );
+      allow delete: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+    }
+
+    // Global Application Configuration singleton ('settings')
+    match /appConfig/{docId} {
+      allow get: if isSignedIn() && docId == 'settings';
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && docId == 'settings' && isValidAppConfig();
+      allow delete: if false;
+    }
+
+    // Immutable Admin Audit Log
+    match /adminAuditLogs/{logId} {
+      allow list, get: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidAuditLog(logId);
+      allow update, delete: if false;
+    }
+  }
+}
